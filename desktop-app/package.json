@@ -1,0 +1,22 @@
+{
+  "name": "github-ai-developer-assistant",
+  "version": "0.1.0",
+  "description": "AI chat desktop companion for GitHub Developer Automation",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ghostcalledmade.githubaideveloperassistant",
+    "productName": "GitHub AI Developer Assistant",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "index.html", "README.md"],
+    "win": { "target": ["nsis"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
