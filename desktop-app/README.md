@@ -1,17 +1,28 @@
-# GitHub AI Developer Assistant (Desktop MVP)
+# GitHub AI Developer Assistant v0.2.0
 
-A separate Electron Windows desktop app. It does not modify or replace the existing Node.js/React/Python services.
+A Windows Electron desktop companion with three workflows:
+
+- **AI Chat** — connect an OpenAI-compatible chat-completions endpoint.
+- **Auto Code Fix** — choose a project folder and relative file path, ask AI for a complete replacement, review it, then explicitly apply it. A timestamped backup is created beside the original.
+- **One-Click Deployment** — run an existing npm script from the selected project's root `package.json`. The app asks for confirmation before starting.
 
 ## Run locally
-1. Install Node.js 20 or newer.
-2. From this directory run `npm install`.
-3. Run `npm start`.
 
-## Configure AI
-Open **AI Provider Settings** and enter an OpenAI-compatible API base URL, model name, and API key. The app sends chat requests to `/chat/completions`. The API key is kept in memory for the current app session and is not saved to disk.
+```bash
+npm install
+npm start
+```
 
 ## Build Windows installer
-Run `npm run dist:win`. The installer is written to `dist/`.
 
-## Scope
-This is the first desktop MVP: AI chat only. GitHub repository controls, code edits, automatic fixes, and deployment actions are not yet implemented. Do not provide production credentials to an untrusted AI provider.
+```bash
+npm run dist:win
+```
+
+## Safety notes
+
+- The API key is held in the app session only and is not persisted to disk.
+- AI changes require preview and an explicit Apply click. A backup is created before writing.
+- File operations are restricted to the selected workspace and regular text files smaller than 500 KB.
+- Deployment runs only a named script present in the selected project's `package.json`, without shell interpolation. Review the script and project before running it.
+- AI output may be incorrect. Review and test changes before committing or deploying.
