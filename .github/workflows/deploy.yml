@@ -8,8 +8,18 @@ concurrency:
   group: production-deploy
   cancel-in-progress: false
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
   deploy:
-    needs: []
+    needs: validate
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -17,8 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm run check
+          cache: npm
+      - run: npm ci
       - name: Deploy API to Render
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -26,7 +36,8 @@ jobs:
           if [ -n "$RENDER_DEPLOY_HOOK" ]; then
             curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK"
           else
-            echo "RENDER_DEPLOY_HOOK not configured; skipping API deployment."
+            echo "RENDER_DEPLOY_HOOK is required for API deployment."
+            exit 1
           fi
       - name: Deploy web to Vercel
         env:
@@ -35,9 +46,10 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
-            npx vercel pull --yes --environment=production --cwd apps/web --token="$VERCEL_TOKEN"
-            npx vercel build --prod --cwd apps/web --token="$VERCEL_TOKEN"
-            npx vercel deploy --prebuilt --prod --cwd apps/web --token="$VERCEL_TOKEN"
+            npx --no-install vercel pull --yes --environment=production --cwd apps/web --token="$VERCEL_TOKEN"
+            npx --no-install vercel build --prod --cwd apps/web --token="$VERCEL_TOKEN"
+            npx --no-install vercel deploy --prebuilt --prod --cwd apps/web --token="$VERCEL_TOKEN"
           else
-            echo "Vercel secrets not fully configured; skipping web deployment."
+            echo "VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID are required for web deployment."
+            exit 1
           fi
