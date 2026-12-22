@@ -1,0 +1,18 @@
+{
+  "name": "github-developer-automation",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c blue,green \"npm run dev -w @gda/api\" \"npm run dev -w @gda/web\"",
+    "build": "npm run build -w @gda/api && npm run build -w @gda/web",
+    "lint": "npm run lint -w @gda/api && npm run lint -w @gda/web",
+    "test": "npm run test -w @gda/api && npm run test -w @gda/web",
+    "check": "npm run lint && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
