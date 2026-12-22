@@ -33,8 +33,15 @@ jobs:
         with:
           name: GitHub-AI-Developer-Assistant-Windows
           path: desktop-app/dist/*.exe
-      - name: Publish GitHub Release
+      - name: Publish or update GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${{ github.ref_name }}" dist/*.exe --title "GitHub AI Developer Assistant ${{ github.ref_name }}" --notes "Initial Windows desktop MVP release."
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.exe --clobber
+          else
+            gh release create "$TAG" dist/*.exe --title "GitHub AI Developer Assistant $TAG" --notes "Windows desktop installer."
+          fi
