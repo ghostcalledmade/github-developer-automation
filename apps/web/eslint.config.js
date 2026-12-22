@@ -1,0 +1,1 @@
+export default [{ files: ['src/**/*.{js,jsx}'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } }, globals: { React: 'readonly', fetch: 'readonly', import: 'readonly' } }, rules: { 'no-unused-vars': 'off' } }];
