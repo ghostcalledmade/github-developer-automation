@@ -48,6 +48,7 @@ ipcMain.handle("workspace:apply-fix", async (_event, { relativePath, content }) 
   if (!real.startsWith(workspace + path.sep)) throw new Error("Workspace-এর বাইরের ফাইল অনুমোদিত নয়।");
   const stat = await fs.stat(real);
   if (!stat.isFile()) throw new Error("নির্বাচিত path একটি ফাইল নয়।");
+  if (typeof content !== "string" || Buffer.byteLength(content, "utf8") > 500000) throw new Error("নতুন ফাইলের আকার 500 KB-এর মধ্যে হতে হবে।");
   const backup = real + ".bak-" + Date.now();
   await fs.copyFile(real, backup);
   await fs.writeFile(real, content, "utf8");
@@ -64,7 +65,9 @@ ipcMain.handle("deploy:run", async (_event, { script }) => {
   const pkg = JSON.parse(await fs.readFile(path.join(workspace, "package.json"), "utf8"));
   if (!pkg.scripts || !Object.prototype.hasOwnProperty.call(pkg.scripts, script)) throw new Error("এই npm script package.json-এ পাওয়া যায়নি।");
   return await new Promise((resolve) => {
-    const child = spawn(process.platform === "win32" ? "npm.cmd" : "npm", ["run", script], { cwd: workspace, shell: false, windowsHide: true });
+    const child = process.platform === "win32"
+      ? spawn(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", "npm.cmd run " + script], { cwd: workspace, windowsHide: true })
+      : spawn("npm", ["run", script], { cwd: workspace, shell: false, windowsHide: true });
     let output = "";
     child.stdout.on("data", chunk => { output += chunk.toString(); });
     child.stderr.on("data", chunk => { output += chunk.toString(); });
