@@ -1,50 +1,40 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GitHub AI Developer Assistant</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif;background:#0b1020;color:#e8eefc}*{box-sizing:border-box}
-body{margin:0;display:grid;grid-template-columns:245px 1fr;min-height:100vh}aside{padding:25px 19px;background:#10182b;border-right:1px solid #26334c}
-h1{font-size:19px;line-height:1.4;margin:0 0 8px}h2{font-size:17px;margin:0 0 12px}small,.hint{color:#91a3c4}.tag{display:inline-block;margin-top:18px;padding:6px 10px;border-radius:20px;background:#193b35;color:#72e5b2;font-size:12px}
-main{display:flex;flex-direction:column;gap:15px;padding:24px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.panel{border:1px solid #26334c;border-radius:14px;padding:16px;background:#0e1729}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-input,textarea{width:100%;background:#111d32;color:#fff;border:1px solid #344563;border-radius:9px;padding:11px;font:inherit}
-textarea{min-height:145px;resize:vertical;font-family:Consolas,monospace;font-size:13px}.field{flex:1;min-width:180px}
-button{background:#5b8cff;color:#fff;border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
-.secondary{background:#263650}.green{background:#16845c}.danger{background:#8d4a35}.hint{font-size:12px;line-height:1.5}
-#chat{height:230px;overflow:auto;border:1px solid #26334c;border-radius:12px;padding:12px;background:#0b1424}.msg{white-space:pre-wrap;line-height:1.5;margin:0 0 10px;padding:10px 12px;border-radius:10px;max-width:850px}.user{background:#18345b;margin-left:auto}.bot{background:#172238}
-#preview,#deployOutput{white-space:pre-wrap;overflow:auto;max-height:250px;background:#09111e;padding:12px;border-radius:9px;font:12px Consolas,monospace}
-.settings{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hidden{display:none}
-@media(max-width:760px){body{grid-template-columns:1fr}aside{display:none}main{padding:13px}.settings{grid-template-columns:1fr}}
-</style></head><body>
-<aside><h1>GitHub AI<br>Developer Assistant</h1><small>Desktop companion</small><div class="tag">MVP · v0.2.0</div>
-<p class="hint">AI chat, reviewed code fixes, and npm deployment scripts.</p></aside>
-<main><div class="top"><div><h1>Developer Workspace</h1><small id="workspaceLabel">No project folder selected</small></div><button id="choose" class="secondary">Choose Project</button></div>
-<section class="panel"><h2>AI Chat</h2><div id="chat"><p class="msg bot">Welcome! Configure an OpenAI-compatible provider in Settings.</p></div>
-<form id="form" class="row"><input class="field" id="message" placeholder="Ask your coding question..." autocomplete="off" required><button id="send">Send</button></form></section>
-<section class="panel"><h2>Auto Code Fix</h2><p class="hint">Select a file inside the chosen project. AI proposes a complete replacement; review it before applying. A timestamped backup is created.</p>
-<div class="row"><input id="filePath" class="field" placeholder="Relative file path e.g. src/index.js"><button id="loadFile" class="secondary">Load File</button></div>
-<textarea id="source" placeholder="Loaded file contents will appear here..."></textarea>
-<input id="instruction" placeholder="What should AI fix? e.g. Fix the async error handling">
-<div class="row"><button id="generateFix">Generate Fix</button><button id="applyFix" class="green" disabled>Apply Reviewed Fix</button></div>
-<div id="previewWrap" class="hidden"><p class="hint">AI proposed replacement — review before applying:</p><pre id="preview"></pre></div></section>
-<section class="panel"><h2>One-Click Deployment</h2><p class="hint">Runs an existing npm script from the selected project's package.json. Configure the script to deploy only after setting your hosting credentials.</p>
-<div class="row"><input id="deployScript" class="field" value="deploy" placeholder="npm script name e.g. deploy"><button id="deploy" class="green">Run Deployment</button></div><pre id="deployOutput">Deployment output will appear here.</pre></section>
-<details class="panel"><summary>AI Provider Settings</summary><div class="settings" style="margin-top:12px">
-<input id="endpoint" placeholder="API base URL e.g. https://api.openai.com/v1"><input id="model" placeholder="Model name e.g. gpt-4o-mini">
-<input id="key" type="password" placeholder="API key (session only)"></div><p class="hint">API key stays in app memory and is not saved to disk. Use a trusted provider.</p></details>
-</main><script>
-const $=id=>document.getElementById(id);let proposedFix=null;
-const credentials=()=>({endpoint:$("endpoint").value.trim(),model:$("model").value.trim(),apiKey:$("key").value});
-function add(text,kind){const p=document.createElement("p");p.className="msg "+kind;p.textContent=text;$("chat").appendChild(p);$("chat").scrollTop=$("chat").scrollHeight;}
-$("choose").onclick=async()=>{try{const dir=await window.assistant.chooseWorkspace();if(dir)$("workspaceLabel").textContent=dir;}catch(e){alert(e.message)}};
-$("form").onsubmit=async e=>{e.preventDefault();const text=$("message").value.trim();if(!text)return;add(text,"user");$("message").value="";$("send").disabled=true;
-try{add(await window.assistant.chat({...credentials(),message:text}),"bot");}catch(err){add("Error: "+err.message,"bot");}finally{$("send").disabled=false;}};
-$("loadFile").onclick=async()=>{try{const f=await window.assistant.readFile($("filePath").value.trim());$("source").value=f.content;proposedFix=null;$("applyFix").disabled=true;$("previewWrap").classList.add("hidden");}catch(e){alert(e.message)}};
-$("generateFix").onclick=async()=>{if(!$("source").value.trim()||!$("filePath").value.trim()||!$("instruction").value.trim()){alert("File load করুন এবং fix instruction লিখুন।");return;}
-$("generateFix").disabled=true;try{proposedFix=await window.assistant.fix({...credentials(),filePath:$("filePath").value,content:$("source").value,instruction:$("instruction").value});$("preview").textContent=proposedFix;$("previewWrap").classList.remove("hidden");$("applyFix").disabled=false;}catch(e){alert(e.message)}finally{$("generateFix").disabled=false;}};
-$("applyFix").onclick=async()=>{if(proposedFix===null)return;if(!confirm("এই পরিবর্তনটি ফাইলে লিখবেন? আগের ফাইলের backup তৈরি হবে।"))return;
-try{const r=await window.assistant.applyFix({relativePath:$("filePath").value,content:proposedFix});$("source").value=proposedFix;$("applyFix").disabled=true;alert("Fix applied. Backup: "+r.backup);}catch(e){alert(e.message)}};
-$("deploy").onclick=async()=>{const script=$("deployScript").value.trim();if(!script)return;if(!confirm("Selected project-এ npm run "+script+" চালাবেন?"))return;
-$("deploy").disabled=true;$("deployOutput").textContent="Running deployment script...";
-try{const r=await window.assistant.runDeploy({script});$("deployOutput").textContent=(r.success?"SUCCESS":"FAILED (exit "+r.code+")")+"\n\n"+r.output;}catch(e){$("deployOutput").textContent="Error: "+e.message;}finally{$("deploy").disabled=false;}};
+:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif;background:#0b1020;color:#e8eefc}
+*{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:250px 1fr;height:100vh}
+aside{padding:26px 20px;background:#10182b;border-right:1px solid #26334c}h1{font-size:19px;line-height:1.4;margin:0 0 8px}
+small{color:#91a3c4}.tag{display:inline-block;margin-top:18px;padding:6px 10px;border-radius:20px;background:#193b35;color:#72e5b2;font-size:12px}
+main{display:flex;flex-direction:column;min-width:0;padding:28px;gap:16px}.top{display:flex;justify-content:space-between;align-items:center}
+#chat{flex:1;overflow:auto;border:1px solid #26334c;border-radius:16px;padding:18px;background:#0e1729}
+.msg{white-space:pre-wrap;line-height:1.55;margin:0 0 14px;padding:13px 15px;border-radius:12px;max-width:850px}
+.user{background:#18345b;margin-left:auto}.bot{background:#172238}
+form{display:flex;gap:10px}input,textarea{background:#111d32;color:#fff;border:1px solid #344563;border-radius:10px;padding:13px;font:inherit}
+#message{flex:1}button{background:#5b8cff;color:#fff;border:0;border-radius:10px;padding:0 22px;font-weight:700;cursor:pointer}
+details{border:1px solid #26334c;border-radius:12px;padding:12px}summary{cursor:pointer;color:#b9c9e8}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.settings input{width:100%}.hint{font-size:12px;color:#91a3c4}
+@media(max-width:760px){body{grid-template-columns:1fr}aside{display:none}main{padding:14px}.settings{grid-template-columns:1fr}}
+</style></head>
+<body>
+<aside><h1>GitHub AI<br>Developer Assistant</h1><small>Desktop companion</small><div class="tag">MVP · v0.1.0</div><p class="hint">AI chat using an OpenAI-compatible API endpoint.</p></aside>
+<main><div class="top"><div><h1>AI Assistant</h1><small>Ask about code, errors, and development tasks.</small></div><small>Windows Desktop</small></div>
+<div id="chat"><p class="msg bot">Welcome! Configure your AI provider in Settings, then send a message.</p></div>
+<form id="form"><input id="message" placeholder="Ask your coding question..." autocomplete="off" required><button id="send">Send</button></form>
+<details><summary>AI Provider Settings</summary><div class="settings">
+<input id="endpoint" placeholder="API base URL e.g. https://api.openai.com/v1">
+<input id="model" placeholder="Model name e.g. gpt-4o-mini">
+<input id="key" type="password" placeholder="API key (kept in this app session)">
+</div><p class="hint">Use a trusted provider. The key is not saved to disk by this starter app.</p></details>
+</main>
+<script>
+const chat=document.getElementById("chat"),form=document.getElementById("form"),message=document.getElementById("message");
+function add(text,kind){const p=document.createElement("p");p.className="msg "+kind;p.textContent=text;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;}
+form.addEventListener("submit",async e=>{e.preventDefault();const text=message.value.trim();if(!text)return;
+add(text,"user");message.value="";const btn=document.getElementById("send");btn.disabled=true;btn.textContent="...";
+try{const answer=await window.assistant.chat({message:text,endpoint:document.getElementById("endpoint").value.trim(),model:document.getElementById("model").value.trim(),apiKey:document.getElementById("key").value});add(answer,"bot");}
+catch(err){add("Error: "+err.message,"bot");}finally{btn.disabled=false;btn.textContent="Send";message.focus();}
+});
 </script></body></html>
